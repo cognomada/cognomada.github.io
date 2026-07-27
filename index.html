@@ -221,6 +221,56 @@
             font-weight: 400;
         }
 
+        /* ── Shimmering name banner ─────────────────────────────── */
+        .header-banner {
+            background: linear-gradient(135deg, #e8f5f1, #f0eff6, #eef6e8, #f5f0fb, #e8f5f1);
+            background-size: 400% 400%;
+            animation: shimmer-bg 8s ease infinite;
+            border-radius: 16px;
+            padding: 48px 24px 36px;
+            margin-bottom: 28px;
+            text-align: center;
+        }
+
+        @keyframes shimmer-bg {
+            0%, 100% { background-position: 0% 50%; }
+            50%       { background-position: 100% 50%; }
+        }
+
+        .header-banner .name-faint {
+            color: #d8d8d8;
+            opacity: 1;
+            font-weight: 400;
+        }
+
+        .header-banner .name:hover .name-faint {
+            opacity: 1;
+        }
+
+        .header-banner .name-strong.purple { color: var(--accent-purple); }
+        .header-banner .name-strong.teal   { color: var(--accent-teal); }
+
+        .interest-tags {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 18px;
+        }
+
+        .interest-tag {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+        }
+
+        .interest-tag.p { background: rgba(117, 112, 179, 0.13); color: #5a1f68; border: 1px solid rgba(117, 112, 179, 0.35); }
+        .interest-tag.t { background: rgba(27, 158, 119, 0.13); color: #127a6e; border: 1px solid rgba(27, 158, 119, 0.35); }
+
         .contact-bar {
             display: flex;
             flex-wrap: wrap;
@@ -786,7 +836,7 @@
             .project-grid { grid-template-columns: 1fr; }
 
             /* Project tape: cards almost full-width */
-            .project-tape-card { flex: 0 0 88%; }
+            .project-tape-card { width: 92%; }
 
             /* Comm-badge: allow wrapping so long titles don't overflow */
             .comm-badge { white-space: normal; }
@@ -848,7 +898,7 @@
         /* Very small / landscape phones */
         @media (max-width: 360px) {
             .container { padding: 0 10px; }
-            .project-tape-card { flex: 0 0 96%; }
+            .project-tape-card { width: 98%; }
         }
 
         /* Print styles */
@@ -921,17 +971,10 @@
         }
 
         .project-tape-track {
-            display: flex;
-            gap: 16px;
-            overflow-x: auto;
-            scroll-snap-type: x mandatory;
-            scroll-behavior: smooth;
-            -webkit-overflow-scrolling: touch;
-            touch-action: pan-x;
-            padding: 8px 4px 24px;
-            scrollbar-width: none;
-            /* Prevent iOS rubber-banding from stealing horizontal swipes */
-            overscroll-behavior-x: contain;
+            position: relative;
+            min-height: 260px;   /* updated by JS to match the active card */
+            padding: 4px 4px 24px;
+            overflow: hidden;
         }
 
         .project-tape-track::-webkit-scrollbar {
@@ -941,15 +984,40 @@
         .project-tape-card {
             flex: 0 0 85%;
             max-width: 640px;
-            scroll-snap-align: center;
             padding: 24px;
             background: var(--bg-card);
             border: 1px solid var(--border);
             border-radius: 12px;
             box-shadow: 0 2px 8px var(--shadow);
-            transition: all 0.3s ease, opacity 0.6s ease, transform 0.6s ease;
+            /* Position/opacity controlled by JS for swipe transitions.
+               left:50% + translateX(-50% + offset) keeps the card
+               horizontally centred in the track at every width. */
+            position: absolute;
+            top: 16px;  /* real clearance above the clip boundary, for hover lift + shadow */
+            left: 50%;
+            width: 85%;
+            box-sizing: border-box;
             opacity: 0;
-            transform: translateY(20px);
+            transform: translateX(calc(-50% + 60px));
+            transition: opacity 0.45s ease, transform 0.45s ease;
+            pointer-events: none;
+        }
+
+        .project-tape-card.carousel-active {
+            opacity: 1;
+            transform: translateX(-50%);
+            pointer-events: auto;
+            position: absolute;
+        }
+
+        .project-tape-card.carousel-exit-left {
+            opacity: 0;
+            transform: translateX(calc(-50% - 60px));
+        }
+
+        .project-tape-card.carousel-exit-right {
+            opacity: 0;
+            transform: translateX(calc(-50% + 60px));
         }
 
         .project-tape-desc {
@@ -964,9 +1032,9 @@
             transform: translateY(0);
         }
 
-        .project-tape-card:hover {
+        .project-tape-card.carousel-active:hover {
             border-color: var(--accent-purple);
-            transform: translateY(-3px);
+            transform: translateX(-50%) translateY(-3px);
             box-shadow: 0 8px 24px rgba(0,0,0,0.08);
         }
 
@@ -1007,23 +1075,39 @@
             text-align: center;
             font-size: 0.75rem;
             color: var(--text-muted);
-            margin-top: -8px;
+            margin-top: 4px;
             padding-bottom: 8px;
             letter-spacing: 0.05em;
         }
 
-        @media (min-width: 700px) {
-            .project-tape-card {
-                flex: 0 0 70%;
-                max-width: 640px;
-            }
+        .carousel-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin: 12px 0 4px;
         }
 
+        .carousel-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: none;
+            background: var(--border);
+            cursor: pointer;
+            padding: 0;
+            transition: background 0.3s ease, transform 0.3s ease;
+        }
+
+        .carousel-dot.active {
+            background: var(--accent-purple);
+            transform: scale(1.3);
+        }
+
+        @media (min-width: 700px) {
+            .project-tape-card { max-width: 640px; width: 80%; }
+        }
         @media (min-width: 960px) {
-            .project-tape-card {
-                flex: 0 0 55%;
-                max-width: 640px;
-            }
+            .project-tape-card { max-width: 640px; width: 65%; }
         }
 
         /* Prev/next buttons: only shown for mouse-driven devices (desktop),
@@ -1183,16 +1267,24 @@
 
     <header>
         <div class="container">
-            <h1 class="name" aria-label="José Alejandro Rodríguez Rujano">
-                <span class="name-faint">José</span>
-                <span class="name-strong">Alejandro</span><br>
-                <span class="name-faint">Rodríguez</span>
-                <span class="name-strong">Rujano</span>
-            </h1>
-            <p class="tagline">
-                <span class="es">Estadística · Psicometría · Metodología · Divulgación científica</span>
-                <span class="en">Statistics · Psychometrics · Methodology · Science Communication</span>
-            </p>
+
+            <div class="header-banner">
+                <h1 class="name" aria-label="José Alejandro Rodríguez Rujano">
+                    <span class="name-faint">José</span>
+                    <span class="name-strong purple">Alejandro</span><br>
+                    <span class="name-faint">Rodríguez</span>
+                    <span class="name-strong teal">Rujano</span>
+                </h1>
+                <div class="interest-tags">
+                    <span class="interest-tag t"><span class="es">Estadística</span><span class="en">Statistics</span></span>
+                    <span class="interest-tag p"><span class="es">Psicometría</span><span class="en">Psychometrics</span></span>
+                    <span class="interest-tag t"><span class="es">Metodología</span><span class="en">Methodology</span></span>
+                    <span class="interest-tag p"><span class="es">Inferencia causal</span><span class="en">Causal Inference</span></span>
+                    <span class="interest-tag t"><span class="es">Invarianza de medida</span><span class="en">Measurement Invariance</span></span>
+                    <span class="interest-tag p"><span class="es">Divulgación científica</span><span class="en">Science Communication</span></span>
+                    <span class="interest-tag t"><span class="es">Activismo científico</span><span class="en">Scientific Activism</span></span>
+                </div>
+            </div>
 
             <div class="contact-bar">
                 <a href="mailto:xalerujano@gmail.com" class="contact-item">
@@ -1491,8 +1583,8 @@
                         <span class="project-badge"><span class="es">Software libre</span><span class="en">Free software</span></span>
                         <div class="project-tape-title">Psychometric Tools</div>
                         <div class="project-tape-desc">
-                            <span class="es">Aplicaciones web interactivas para uso en investigaciones transnacionales o transculturales: (1) diagnóstico de potencial sesgo de selección en la inclusión de culturas o países, (2) funcionamiento diferencial de ítems (DIF) y (3) simulaciones del impacto del sesgo en las escalas.</span>
-                            <span class="en">Interactive web apps for cross-national or cross-cultural applied researchers: (1) potential selection bias diagnostics in the inclusion of country or cultural samples, (2) differential item functioning (DIF) and (3) simulations of the impact of biased scales.</span>
+                            <span class="es">Aplicaciones web interactivas para el diagnóstico psicométrico: invarianza de medida, funcionamiento diferencial del ítem (DIF), ajuste de modelos IRT y más, sin necesidad de instalar ningún software.</span>
+                            <span class="en">Interactive web apps for psychometric diagnostics — measurement invariance, differential item functioning (DIF), IRT model fit and more, with no software installation required.</span>
                         </div>
                         <div class="project-tape-authors">Enrique Heredia-Aguado <span class="es">y</span><span class="en">and</span> Alejandro Rujano</div>
                         <a href="https://enheragu.github.io/psychometric-tools/" class="project-tape-link" target="_blank"><span class="es">Ver proyecto →</span><span class="en">View project →</span></a>
@@ -1502,8 +1594,8 @@
                         <span class="project-badge"><span class="es">Software libre</span><span class="en">Free software</span></span>
                         <div class="project-tape-title">ML Variance Tools</div>
                         <div class="project-tape-desc">
-                            <span class="es">Aplicaciones web interactivas para visualizar y apreciar cómo la aleatoriedad en el entrenamiento afecta a la estabilidad y el rendimiento de los modelos.</span>
-                            <span class="en">Interactive web apps for showing and appreciating how training randomness affects model stability and performance.</span>
+                            <span class="es">Calculadoras interactivas de varianza para algoritmos de aprendizaje automático. Permiten visualizar cómo la aleatoriedad en el entrenamiento afecta a la estabilidad y el rendimiento de los modelos.</span>
+                            <span class="en">Interactive variance calculators for machine learning algorithms, showing how training randomness affects model stability and performance.</span>
                         </div>
                         <div class="project-tape-authors">Enrique Heredia-Aguado, Alejandro Rujano, Daniel Valiente <span class="es">y</span><span class="en">and</span> Arturo Gil</div>
                         <a href="https://enheragu.github.io/mlv-tools/" class="project-tape-link" target="_blank"><span class="es">Ver proyecto →</span><span class="en">View project →</span></a>
@@ -1513,8 +1605,8 @@
                         <span class="project-badge"><span class="es">Divulgación científica</span><span class="en">Science Communication</span></span>
                         <div class="project-tape-title">El Fantasma en la Máquina</div>
                         <div class="project-tape-desc">
-                            <span class="es">Blog personal de divulgación científica sobre ciencias del comportamiento, con toques de estadística, psicometría y metodología, escrito para un público curioso sin necesidad de ser especialista.</span>
-                            <span class="en">Personal science communication blog on behavioural sciences, with forays into statistics, psychometrics, and methodology —written for the curious non-specialist, and specialists too.</span>
+                            <span class="es">Blog personal de divulgación científica sobre estadística, psicometría y metodología, escrito para un público curioso sin necesidad de ser especialista.</span>
+                            <span class="en">Personal science communication blog on statistics, psychometrics, and methodology — written for the curious non-specialist.</span>
                         </div>
                         <div class="project-tape-authors">Alejandro Rujano</div>
                         <a href="https://fantasmamecanico.wordpress.com" class="project-tape-link" target="_blank"><span class="es">Visitar blog →</span><span class="en">Visit blog →</span></a>
@@ -1576,10 +1668,13 @@
         });
 
         const itemStates = new WeakMap();
+        // On mobile, elements are often taller than the viewport so 0.75
+        // visibility is never reached — use a lower threshold for small screens
+        const isMobile = window.innerWidth < 700;
         const itemObserverOptions = {
             root: null,
             rootMargin: '0px 0px 25% 0px',
-            threshold: 0.75
+            threshold: isMobile ? 0.2 : 0.75
         };
 
         const ANIMATED = '.section-header, .about-text, .skill-category, .timeline-item, .card-item, .congress-item, .project-card, .award-card';
@@ -1620,19 +1715,111 @@
             itemObserver.observe(item);
         });
 
-        // Carousel cards: pin once (no directional exit)
-        const tapeObserver = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('in-view');
-                    tapeObserver.unobserve(entry.target);
-                }
-            });
-        }, { root: null, threshold: 0.15 });
+        // ── Infinite JS carousel with fade+slide transitions ──────────────
+        (function () {
+            const track    = document.getElementById('projectTapeTrack');
+            const cards    = Array.from(track.querySelectorAll('.project-tape-card'));
+            const prevBtn  = document.getElementById('tapePrev');
+            const nextBtn  = document.getElementById('tapeNext');
+            const hint     = document.querySelector('.project-tape-hint');
+            let current    = 0;
+            let animating  = false;
 
-        document.querySelectorAll('.project-tape-card').forEach(card => {
-            tapeObserver.observe(card);
-        });
+            function showCard(index, direction) {
+                // direction: 'left' (going forward) or 'right' (going back)
+                if (animating) return;
+                animating = true;
+
+                const outCard = cards[current];
+                const inCard  = cards[index];
+
+                // Start incoming card off-screen in the right direction
+                inCard.classList.remove('carousel-exit-left', 'carousel-exit-right', 'carousel-active');
+                inCard.style.transition = 'none';
+                inCard.style.opacity    = '0';
+                inCard.style.transform  = direction === 'left' ? 'translateX(calc(-50% + 60px))' : 'translateX(calc(-50% - 60px))';
+
+                // Force reflow so the starting position registers
+                inCard.getBoundingClientRect();
+                inCard.style.transition = '';
+
+                // Exit the current card
+                outCard.classList.add(direction === 'left' ? 'carousel-exit-left' : 'carousel-exit-right');
+                outCard.classList.remove('carousel-active');
+
+                // Enter the new card
+                requestAnimationFrame(() => {
+                    inCard.style.opacity   = '';
+                    inCard.style.transform = '';
+                    inCard.classList.add('carousel-active');
+                });
+
+                // Match track height to incoming card
+                track.style.minHeight = inCard.scrollHeight + 16 + 24 + 'px';
+
+                current = index;
+                updateDots();
+
+                setTimeout(() => {
+                    outCard.classList.remove('carousel-exit-left', 'carousel-exit-right');
+                    animating = false;
+                }, 480);
+            }
+
+            function next() {
+                showCard((current + 1) % cards.length, 'left');
+            }
+            function prev() {
+                showCard((current - 1 + cards.length) % cards.length, 'right');
+            }
+
+            // Dot indicators
+            const dotsContainer = document.createElement('div');
+            dotsContainer.className = 'carousel-dots';
+            cards.forEach((_, i) => {
+                const dot = document.createElement('button');
+                dot.className = 'carousel-dot' + (i === 0 ? ' active' : '');
+                dot.setAttribute('aria-label', 'Proyecto ' + (i + 1));
+                dot.addEventListener('click', () => {
+                    if (i !== current) showCard(i, i > current ? 'left' : 'right');
+                });
+                dotsContainer.appendChild(dot);
+            });
+            track.parentNode.insertBefore(dotsContainer, hint);
+
+            function updateDots() {
+                dotsContainer.querySelectorAll('.carousel-dot').forEach((d, i) => {
+                    d.classList.toggle('active', i === current);
+                });
+                if (prevBtn) prevBtn.disabled = false;
+                if (nextBtn) nextBtn.disabled = false;
+            }
+
+            // Touch/swipe support
+            let touchStartX = 0;
+            let touchStartY = 0;
+            track.addEventListener('touchstart', e => {
+                touchStartX = e.touches[0].clientX;
+                touchStartY = e.touches[0].clientY;
+            }, { passive: true });
+            track.addEventListener('touchend', e => {
+                const dx = e.changedTouches[0].clientX - touchStartX;
+                const dy = e.changedTouches[0].clientY - touchStartY;
+                // Only trigger if horizontal swipe is dominant
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 40) {
+                    dx < 0 ? next() : prev();
+                }
+            }, { passive: true });
+
+            // Button listeners (override the old scroll-based ones below)
+            if (prevBtn) prevBtn.onclick = prev;
+            if (nextBtn) nextBtn.onclick = next;
+
+            // Initialise: show first card
+            cards[0].classList.add('carousel-active');
+            track.style.minHeight = cards[0].scrollHeight + 16 + 24 + 'px';
+            updateDots();
+        })();
 
         // Active section detection for nav dots
         const navDots = document.querySelectorAll('.nav-dot');
@@ -1659,32 +1846,7 @@
             document.getElementById('progressFill').style.width = progress + '%';
         });
 
-        // Project tape prev/next buttons (desktop mouse users, who can't swipe)
-        const tapeTrack = document.getElementById('projectTapeTrack');
-        const tapePrev = document.getElementById('tapePrev');
-        const tapeNext = document.getElementById('tapeNext');
-
-        if (tapeTrack && tapePrev && tapeNext) {
-            const scrollTapeBy = (direction) => {
-                const card = tapeTrack.querySelector('.project-tape-card');
-                const gap = 16; // matches the track's CSS gap
-                const distance = card ? card.getBoundingClientRect().width + gap : tapeTrack.clientWidth * 0.8;
-                tapeTrack.scrollBy({ left: direction * distance, behavior: 'smooth' });
-            };
-
-            tapePrev.addEventListener('click', () => scrollTapeBy(-1));
-            tapeNext.addEventListener('click', () => scrollTapeBy(1));
-
-            const updateTapeButtons = () => {
-                const maxScroll = tapeTrack.scrollWidth - tapeTrack.clientWidth;
-                tapePrev.disabled = tapeTrack.scrollLeft <= 4;
-                tapeNext.disabled = tapeTrack.scrollLeft >= maxScroll - 4;
-            };
-
-            tapeTrack.addEventListener('scroll', updateTapeButtons);
-            window.addEventListener('resize', updateTapeButtons);
-            updateTapeButtons();
-        }
+        // (tape prev/next buttons handled by carousel JS above)
 
         // Smooth scroll for nav dots
         navDots.forEach(dot => {
